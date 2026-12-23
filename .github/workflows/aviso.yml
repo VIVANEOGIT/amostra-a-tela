@@ -1,0 +1,33 @@
+name: "Amostra a Tela: gigas de video chegaram no limite"
+# Uma vez por dia olha o contador do site. Passou do limite, a verificacao falha e o GitHub manda e-mail ao dono.
+on:
+  schedule:
+    - cron: "17 15 * * *"
+  workflow_dispatch:
+    inputs:
+      limite:
+        description: "Limite em GB (0 para testar o e-mail)"
+        default: "800"
+permissions:
+  actions: write
+jobs:
+  gigas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Nao deixar o GitHub desligar o agendamento por falta de uso
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/aviso.yml/enable"
+      - name: Conferir os gigas
+        env:
+          LIMITE: ${{ inputs.limite || '800' }}
+        run: |
+          r=$(curl -fsS --retry 3 --max-time 20 https://amostra-a-tela.amostratela.workers.dev/api/cota) || { echo "::warning::O site nao respondeu; tento de novo amanha."; exit 0; }
+          gb=$(echo "$r" | jq -r .gb)
+          echo "Usados nos ultimos 31 dias: $gb GB (limite $LIMITE)"
+          if jq -en --argjson g "$gb" --argjson l "$LIMITE" '$g >= $l' > /dev/null; then
+            echo "::error::Chegou a $gb GB. O site parou as transmissoes para nao gerar cobranca."
+            exit 1
+          fi
