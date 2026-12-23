@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Amostra a Tela</title>
+<style>
+:root{--bg:#10131f;--s1:#181c2b;--s2:#232839;--s3:#323850;--line:#2a3045;--text:#f2f0ec;--soft:#a9aec2;--accent:#f0c79a;--accent2:#f6d6b1;--red:#d9484f;--ok:#4cc38a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:400 17px/1.45 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
+h1,h2,p{margin:0}h1,h2{font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.btn{border:0;border-radius:10px;background:var(--s2);font-weight:600;padding:13px 20px}.btn:hover{background:var(--s3)}
+.main{background:var(--accent);color:#1c1726}.main:hover{background:var(--accent2)}.stop{background:var(--red);color:#fff}.stop:hover{background:#c23b42}
+.btn:disabled{opacity:.5;cursor:default}
+#home{max-width:1000px;margin:0 auto;padding:9vh 28px 40px}
+#home h1{font-size:clamp(40px,5vw,64px)}#home>p{color:var(--soft);font-size:19px;margin:12px 0 36px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.card h2{font-size:25px}.card p{color:var(--soft)}
+input[type=text]{width:100%;background:var(--bg);border:1px solid var(--s3);border-radius:10px;padding:13px 15px}
+#code{text-transform:uppercase;letter-spacing:.18em;font-size:22px;font-weight:600}
+#code::placeholder{letter-spacing:0;text-transform:none;font-size:17px;font-weight:400;color:#8b93a5}
+#room{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:100vh}
+.stage{padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+video{width:100%;aspect-ratio:16/9;max-height:calc(100vh - 170px);background:#080a11;border-radius:12px;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar label{display:flex;gap:10px;align-items:center}.bar input[type=range]{accent-color:var(--accent);width:200px}
+.side{background:var(--s1);padding:22px 20px;display:flex;flex-direction:column;gap:22px}
+.side h2{font-size:18px;margin-bottom:10px}
+#mycode{font-size:38px;font-weight:600;letter-spacing:.14em;color:var(--accent);line-height:1.1;margin-bottom:12px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 16px}dt{color:var(--soft)}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.good{color:var(--ok)}.bad{color:#ff9a9d}
+#say{border-radius:12px;background:var(--s2);padding:15px 18px;font-size:20px;font-weight:600;border-left:6px solid var(--s3);color:var(--text)}#say.good{border-color:var(--ok)}#say.warn{border-color:var(--accent)}#say.bad{border-color:var(--red)}
+.qs{display:grid;gap:6px}.qs button{background:none;border:2px solid var(--line);border-radius:10px;padding:9px 13px;text-align:left}.qs button:hover{background:var(--s2)}.qs button[aria-pressed=true]{border-color:var(--accent)}
+.viewer{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.viewer:first-child{border:0;padding:0;margin:0}.viewer b{display:block;margin-bottom:6px}
+@media(max-width:980px){#room,.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<section id="home"><h1>Amostra a Tela</h1><p>Teste de transmissão. Um transmite, os outros assistem.</p>
+ <div class="two"><div class="card"><h2>Vou transmitir</h2><p>A tela inteira é o jeito mais rápido: não depende da lista de janelas. Quem assiste vê tudo o que passar no monitor.</p><button class="btn main" id="host">Mostrar a tela inteira</button><button class="btn" id="hostw">Mostrar só uma janela</button></div>
+ <form class="card" id="join"><h2>Vou assistir</h2><input type="text" id="who" maxlength="16" placeholder="Seu nome" aria-label="Seu nome"><input type="text" id="code" maxlength="6" placeholder="Código de quem transmite" aria-label="Código" autocomplete="off" required><button class="btn main">Assistir</button></form></div>
+ <p id="err" class="bad" role="alert"></p></section>
+
+<section id="room" hidden><div class="stage"><video id="vid" autoplay playsinline></video><p id="say" role="status"></p>
+ <div class="bar" id="hostbar"><button class="btn" id="swap">Trocar para tela inteira</button><button class="btn" id="swapw">Trocar para uma janela</button><button class="btn" id="dg">Copiar diagnóstico</button><button class="btn stop" id="end">Parar</button></div>
+ <div class="bar" id="viewbar"><label>Volume <input id="vol" type="range" min="0" max="100" value="100"></label><button class="btn main" id="full">Tela cheia</button><button class="btn stop" id="leave">Sair</button></div></div>
+ <aside class="side"><div id="codebox"><h2>Código para assistir</h2><div id="mycode"></div><button class="btn" id="copy">Copiar convite</button></div>
+  <div id="qbox"><h2>Qualidade</h2><div class="qs"><button data-f="60" data-h="1080" data-b="14" aria-pressed="true">Full HD, 60 quadros</button><button data-f="30" data-h="1080" data-b="8" aria-pressed="false">Full HD, 30 quadros</button><button data-f="30" data-h="720" data-b="4" aria-pressed="false">HD, 30 quadros</button></div></div>
+  <div><h2 id="sth"></h2><dl id="own"></dl></div><div id="vbox"><h2>Quem está assistindo</h2><div id="viewers"></div></div></aside></section>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
+<script>
+const $=i=>document.getElementById(i),PRE='amostra-a-tela-',AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>AB[x%AB.length]).join('');
+let peer,stream,role,Q={f:60,h:1080,b:14},timer,V=new Map(),cur=null,link=null,lastSeen=0;
+
+/* som estéreo, começo rápido e H.264 na frente (usa a placa de vídeo quando dá) */
+function tune(sdp){
+ const L=sdp.split('\r\n'),map={};L.forEach(l=>{const m=/^a=rtpmap:(\d+) ([\w-]+)\//.exec(l);if(m)map[m[1]]=m[2].toUpperCase()});
+ return L.map(l=>{
+  let m=/^a=fmtp:(\d+) (.*)$/.exec(l);
+  if(m&&map[m[1]]==='OPUS')return l+';stereo=1;sprop-stereo=1;maxaveragebitrate=192000';
+  if(m&&map[m[1]]==='H264')return l+';x-google-start-bitrate=6000';
+  m=/^(m=video \d+ \S+) (.*)$/.exec(l);
+  if(m){const p=m[2].split(' '),h=p.filter(x=>map[x]==='H264');return m[1]+' '+[...h,...p.filter(x=>!h.includes(x))].join(' ')}
+  return l}).join('\r\n')}
+
+async function capture(kind){
+ const base={video:{displaySurface:kind,width:{max:1920},height:{max:1080},frameRate:{ideal:60,max:60}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',surfaceSwitching:'exclude',selfBrowserSurface:'exclude'};
+ let s;try{s=await navigator.mediaDevices.getDisplayMedia({...base,windowAudio:'window'})}catch(e){if(e.name!=='TypeError')throw e;s=await navigator.mediaDevices.getDisplayMedia(base)}
+ const v=s.getVideoTracks()[0];v.contentHint='motion';v.addEventListener('ended',()=>{if(stream===s)finish('Você parou de transmitir.')});return s}
+const why=e=>e.name==='NotAllowedError'?'Você cancelou, ou o navegador bloqueou a captura. Tente de novo.':'Não consegui capturar a tela ('+e.name+').';
+function needPeer(){if(window.Peer)return true;$('err').textContent='Não carreguei a parte de conexão. Confira a internet e abra a página de novo.';return false}
+function peerErr(e){const t={'peer-unavailable':'Não achei esse código. Confira com quem está transmitindo.','network':'Sem contato com o servidor de conexão. Confira a internet.','server-error':'O servidor de conexão está fora do ar agora. Tente daqui a pouco.','browser-incompatible':'Este navegador não serve. Use Chrome ou Edge.'}[e.type]||'Erro de conexão: '+e.type;
+ if(role==='view'&&!$('vid').srcObject)finish(t);else if(!$('room').hidden)$('say').textContent=t;else $('err').textContent=t}
+function keep(p){p.on('error',peerErr);p.on('disconnected',()=>{if(!p.destroyed)setTimeout(()=>{if(!p.destroyed&&p.disconnected)p.reconnect()},1500)})}
+
+/* ---- quem transmite ---- */
+$('host').onclick=()=>start('monitor');$('hostw').onclick=()=>start('window');
+async function start(kind){$('err').textContent='';if(!needPeer())return;
+ try{stream=await capture(kind)}catch(e){$('err').textContent=why(e);return}
+ role='host';const c=rid(6);peer=new Peer(PRE+c);keep(peer);show();$('mycode').textContent=c;$('vid').srcObject=stream;$('vid').muted=true;
+ $('say').textContent='Conectando...';peer.on('open',()=>{if(!V.size)$('say').textContent='Pronto. Passe o código para quem vai assistir.'});
+ peer.on('connection',d=>{d.on('open',()=>{const x={d,name:String(d.metadata?.name||'Alguém').slice(0,16)};V.set(d.peer,x);dial(x)});
+  d.on('data',m=>{const x=V.get(d.peer);if(x&&m&&typeof m==='object')x.seen=m});
+  const gone=()=>{const x=V.get(d.peer);if(x&&x.d===d){x.call?.close();V.delete(d.peer)}};d.on('close',gone);d.on('error',gone)});
+ timer=setInterval(hostStats,1000)}
+function dial(x){x.call?.close();x.prev=null;x.call=peer.call(x.d.peer,stream,{sdpTransform:tune});const pc=x.call.peerConnection;
+ const go=()=>apply(x);pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='connected')go()});go()}
+async function apply(x){const s=x.call?.peerConnection?.getSenders().find(s=>s.track?.kind==='video');if(!s)return;const p=s.getParameters();if(!p.encodings?.length)return;
+ const h=s.track.getSettings().height||1080;Object.assign(p.encodings[0],{maxBitrate:Q.b*1e6,maxFramerate:Q.f,scaleResolutionDownBy:Math.max(1,h/Q.h)});p.degradationPreference='maintain-resolution';try{await s.setParameters(p)}catch(e){console.warn('setParameters',e.name)}}
+document.querySelectorAll('.qs button').forEach(b=>b.onclick=()=>{Q={f:+b.dataset.f,h:+b.dataset.h,b:+b.dataset.b};document.querySelectorAll('.qs button').forEach(o=>o.setAttribute('aria-pressed',o===b));V.forEach(apply)});
+$('swap').onclick=()=>swap('monitor');$('swapw').onclick=()=>swap('window');
+async function swap(kind){let n;try{n=await capture(kind)}catch(e){$('say').textContent=e.name==='NotAllowedError'?'Troca cancelada. Continua a mesma tela.':why(e);return}
+ const o=stream;stream=n;$('vid').srcObject=n;o.getTracks().forEach(t=>t.stop());V.forEach(dial)}
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(location.href.split('#')[0]+'#'+$('mycode').textContent);b.textContent='Copiado'}catch{b.textContent='Copie na mão'}setTimeout(()=>b.textContent='Copiar convite',1500)};
+
+$('dg').onclick=async()=>{const b=$('dg');try{await navigator.clipboard.writeText(LOG.length?JSON.stringify([navigator.userAgent,...LOG.filter((_,i)=>i%5===LOG.length%5||i===LOG.length-1)]):'Ninguém assistiu ainda.');b.textContent='Copiado'}catch{b.textContent='Não consegui copiar'}setTimeout(()=>b.textContent='Copiar diagnóstico',2500)};
+
+/* ---- quem assiste ---- */
+$('join').onsubmit=e=>{e.preventDefault();$('err').textContent='';if(!needPeer())return;const c=$('code').value.trim().toUpperCase();if(c.length!==6){$('err').textContent='O código tem 6 letras ou números.';return}
+ role='view';peer=new Peer(PRE+'v-'+rid(12));keep(peer);show();$('vid').muted=false;$('say').textContent='Procurando a transmissão...';
+ peer.on('open',()=>{if(link)return;link=peer.connect(PRE+c,{metadata:{name:$('who').value.trim()||'Amigo'}});link.on('close',()=>finish('A transmissão acabou.'))});
+ peer.on('call',k=>{if(k.peer!==PRE+c)return;cur?.close();cur=k;k.prev=null;k.answer(undefined,{sdpTransform:tune});k.on('stream',s=>{if(cur!==k)return;$('vid').srcObject=s;$('vid').play().catch(()=>{$('say').textContent='Clique na imagem para começar.'})})});
+ timer=setInterval(viewStats,1000)};
+$('vid').onclick=()=>$('vid').play().catch(()=>{});
+$('vol').oninput=()=>$('vid').volume=$('vol').value/100;
+$('full').onclick=()=>$('vid').requestFullscreen().catch(()=>{});$('leave').onclick=()=>finish('');$('end').onclick=()=>finish('Você parou de transmitir.');
+
+/* ---- medidas ---- */
+async function read(pc,dir){const r=await pc.getStats(),o={};let pair,all={};r.forEach(s=>{all[s.id]=s;if(s.type===dir&&s.kind==='video')o.v=s;if(s.type===dir&&s.kind==='audio')o.a=s;if(s.type==='remote-inbound-rtp'&&s.kind==='video')o.r=s;if(s.type==='media-source'&&s.kind==='video')o.m=s;if(s.type==='transport'&&s.selectedCandidatePairId)pair=s.selectedCandidatePairId});
+ const p=all[pair];o.rtt=p?.currentRoundTripTime;o.relay=p&&[all[p.localCandidateId],all[p.remoteCandidateId]].some(c=>c?.candidateType==='relay');o.codec=all[o.v?.codecId]?.mimeType?.split('/')[1];return o}
+const rate=(x,v,k)=>{const p=x.prev;x.prev={t:v.timestamp,b:v[k]};return p&&v.timestamp>p.t?(v[k]-p.b)*8/(v.timestamp-p.t)/1000:0};
+const row=(k,v,c='')=>`<dt>${k}</dt><dd class="${c}">${esc(v)}</dd>`,mb=n=>n.toFixed(1).replace('.',',')+' Mb/s',fhd=(w,h)=>w>=1900||h>=1070;
+/* diz em português de onde vem a travada. cap/env/che = quadros capturados, enviados e chegando */
+function diag(o){
+ if(!o.cap&&!o.env)return['','Começando...'];
+ if(o.relay)return['bad',`CONEXÃO: não houve ligação direta com ${o.nome}. O vídeo está passando por um servidor gratuito, que é lento.`];
+ if(o.lim==='cpu')return['bad','SEU PC: não está dando conta de preparar o vídeo. Escolha "Full HD, 30 quadros".'];
+ if(o.lim==='bandwidth'||o.perda>.04)return['bad',`INTERNET: a ligação entre você e ${o.nome} está fraca ou perdendo dados. Escolha "Full HD, 30 quadros".`];
+ if(o.cap<15)return['warn',`JANELA PARADA: a janela que você escolheu só mudou ${o.cap} vez(es) por segundo. No lobby do LoL isso é normal. Dentro da partida deve subir.`];
+ if(o.env<o.cap*.7&&o.env<o.meta*.7)return['bad','SEU PC: a captura está boa, mas o envio está lento. Feche outros programas pesados.'];
+ if(o.che!==undefined&&o.che<o.env*.7)return['bad',`PC DE ${o.nome.toUpperCase()}: você envia ${o.env} quadros, mas lá só aparecem ${o.che}.`];
+ return['good','Tudo liso.']}
+let LOG=[];
+async function hostStats(){if(!stream)return;const s=stream.getVideoTracks()[0].getSettings(),au=stream.getAudioTracks().length;
+ $('own').innerHTML=row('Captura',s.width+' x '+s.height,fhd(s.width,s.height)?'good':'')+row('Som',au?'enviando':'sem som',au?'good':'bad');
+ let h='',msgs=[];for(const x of V.values()){const pc=x.call?.peerConnection;if(!pc)continue;const o=await read(pc,'outbound-rtp').catch(()=>({}));h+=`<div class="viewer"><b>${esc(x.name)}</b><dl>`;
+  if(o.v&&pc.connectionState==='connected'){const v=o.v,e=x.seen||{},lim={cpu:'seu PC',bandwidth:'conexão'}[v.qualityLimitationReason];
+   h+=row('Capturando',Math.round(o.m?.framesPerSecond||0)+' FPS')+row('Enviando',`${v.frameWidth||0} x ${v.frameHeight||0}, ${Math.round(v.framesPerSecond||0)} FPS`)+row('Chegando lá',e.w?`${e.w} x ${e.h}, ${e.f} FPS`:'...',fhd(e.w,e.h)?'good':'')+row('Velocidade',mb(x.mb=rate(x,v,'bytesSent')))+row('Limite',lim||'nenhum',lim?'bad':'good')+row('Caminho',o.relay?'por servidor':'direto',o.relay?'':'good')+row('Formato',o.codec||'...');
+   const D={nome:x.name,relay:!!o.relay,lim:v.qualityLimitationReason,perda:o.r?.fractionLost||0,cap:Math.round(o.m?.framesPerSecond||0),env:Math.round(v.framesPerSecond||0),che:e.f,meta:Q.f},[cl,tx]=diag(D);msgs.push([cl,(V.size>1?x.name+': ':'')+tx]);
+   LOG.push({hora:new Date().toLocaleTimeString('pt-BR'),captura:s.width+'x'+s.height,tipo:s.displaySurface,envio:v.frameWidth+'x'+v.frameHeight,...D,Mbps:+x.mb.toFixed(1),rtt:o.rtt,codec:o.codec,encoder:v.encoderImplementation,som:au});LOG=LOG.slice(-60)}
+  else h+=row('Conexão',pc.connectionState==='failed'?'não conseguiu ligação direta':'conectando...',pc.connectionState==='failed'?'bad':'');h+='</dl></div>'}
+ $('viewers').innerHTML=h||'Ninguém ainda.';if(msgs.length){const w=msgs.find(m=>m[0]==='bad')||msgs.find(m=>m[0]==='warn')||msgs[0];$('say').className=w[0];$('say').textContent=w[1]}}
+async function viewStats(){if(!cur){return}const pc=cur.peerConnection;if(!pc)return;const o=await read(pc,'inbound-rtp').catch(()=>({})),v=o.v;
+ if(!v||pc.connectionState!=='connected'){$('say').textContent=pc.connectionState==='failed'?'Não consegui ligação direta com quem transmite.':'Conectando...';return}
+ const f=Math.round(v.framesPerSecond||0),x=cur,m=rate(x,v,'bytesReceived'),lost=v.packetsLost-(x.lost||0);x.lost=v.packetsLost;
+ $('own').innerHTML=row('Imagem',`${v.frameWidth||0} x ${v.frameHeight||0}`,fhd(v.frameWidth,v.frameHeight)?'good':'')+row('Quadros',f+' FPS')+row('Velocidade',mb(m))+row('Atraso da rede',o.rtt?Math.round(o.rtt*1000)+' ms':'...')+row('Som',o.a?(o.a.audioLevel>0.0005?'chegando':'silêncio'):'sem som',o.a?'good':'bad')+row('Caminho',o.relay?'por servidor':'direto',o.relay?'':'good');
+ $('say').textContent=lost>20?'A conexão está perdendo dados. A imagem pode travar.':v.frameWidth?(fhd(v.frameWidth,v.frameHeight)?'Assistindo em Full HD.':'Assistindo.'):'Esperando a imagem...';
+ if(link?.open)link.send({w:v.frameWidth,h:v.frameHeight,f})}
+
+function show(){LOG=[];$('say').className='';$('home').hidden=true;$('room').hidden=false;const h=role==='host';['hostbar','codebox','qbox','vbox'].forEach(i=>$(i).hidden=!h);$('viewbar').hidden=h;$('sth').textContent=h?'Sua tela':'O que está chegando';$('own').innerHTML='';$('viewers').innerHTML=''}
+function finish(t){clearInterval(timer);const p=peer,s=stream;peer=stream=cur=link=role=null;V.clear();p?.destroy();s?.getTracks().forEach(k=>k.stop());$('vid').srcObject=null;$('room').hidden=true;$('home').hidden=false;$('err').textContent=t||''}
+/* convite: o link ja traz o codigo */
+const inv=()=>{const c=location.hash.slice(1).toUpperCase();if(/^[A-Z2-9]{6}$/.test(c)){$('code').value=c;if(!$('home').hidden)$('who').focus()}};inv();addEventListener('hashchange',inv);
+addEventListener('beforeunload',e=>{if(role==='host')e.preventDefault()});
+</script>
+</body>
+</html>
